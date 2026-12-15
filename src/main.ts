@@ -1,19 +1,19 @@
 import './style.css';
-import { createGalaxy } from './app/galaxy.js';
-import { fetchTagline } from './utils/tagline.js';
+import { createGalaxy } from './app/galaxy';
+import { fetchTagline } from './utils/tagline';
 
-const canvas = document.querySelector('.webgl');
-const motion = document.querySelector('.motion');
+const canvas = document.querySelector<HTMLCanvasElement>('.webgl')!;
+const motion = document.querySelector<HTMLButtonElement>('.motion')!;
 const reduced = matchMedia('(prefers-reduced-motion: reduce)');
-const tagline = document.querySelector('.sub');
-let request;
+const tagline = document.querySelector<HTMLParagraphElement>('.sub')!;
+let request: AbortController | undefined;
 
 async function refreshJoke() {
   request?.abort();
   request = new AbortController();
   const { signal } = request;
   const text = await fetchTagline(signal);
-  if (signal.aborted) return;
+  if (signal.aborted || !text) return;
   if (reduced.matches) {
     tagline.textContent = text;
     return;
@@ -24,7 +24,7 @@ async function refreshJoke() {
     { duration: 150, easing: 'ease-in' },
   );
   await exit.finished;
-  if (signal.aborted) return;
+  if (signal.aborted || !text) return;
 
   const words = text.trim().split(/\s+/);
   const stagger = Math.min(35, 300 / words.length);
@@ -48,10 +48,10 @@ let lastTime = 0;
 const baseSpeed = .095;
 const rampUp = 1.2;
 const slowDown = 2.4;
-let frame;
-let spin;
+let frame: number | null = null;
+let spin: { start: number; initial: number } | null = null;
 
-function spinSpeed(time) {
+function spinSpeed(time: number) {
   if (!spin) return 0;
   const seconds = Math.max(0, (time - spin.start) / 1000);
   if (seconds >= rampUp + slowDown) {
@@ -66,8 +66,7 @@ function spinSpeed(time) {
   return initial + (baseSpeed * 5 - initial) * eased;
 }
 
-
-function render(time) {
+function render(time: number) {
   frame = null;
   // Limit ambient motion to 30 fps, keeping direct interactions responsive.
   if (!paused && !drag && !spin && time - lastTime < 32) {
@@ -90,17 +89,17 @@ function resize() {
   schedule();
 }
 
-function setPaused(value) {
+function setPaused(value: boolean) {
   paused = value;
   spin = null;
-  motion.querySelector('span').textContent = paused ? 'Play rotation' : 'Pause rotation';
-  motion.querySelector('path').setAttribute('d', paused ? 'M9 7l8 5-8 5z' : 'M9 8v8m6-8v8');
+  motion.querySelector('span')!.textContent = paused ? 'Play rotation' : 'Pause rotation';
+  motion.querySelector('path')!.setAttribute('d', paused ? 'M9 7l8 5-8 5z' : 'M9 8v8m6-8v8');
   schedule();
 }
 
 motion.addEventListener('click', () => setPaused(!paused));
 reduced.addEventListener('change', () => setPaused(reduced.matches));
-document.querySelector('.spin').addEventListener('click', () => {
+document.querySelector<HTMLButtonElement>('.spin')!.addEventListener('click', () => {
   refreshJoke();
   if (reduced.matches) angle += 1;
   else {
@@ -110,7 +109,7 @@ document.querySelector('.spin').addEventListener('click', () => {
   schedule();
 });
 
-let drag;
+let drag: { x: number; y: number; angle: number; tilt: number } | null = null;
 canvas.addEventListener('pointerdown', (event) => {
   if (!event.isPrimary) return;
   canvas.setPointerCapture(event.pointerId);

@@ -1,9 +1,9 @@
-import { createRenderer } from './particles.js';
+import { createRenderer } from './particles';
 
-function createStars(bytes) {
+function createStars(bytes: Uint8Array) {
   const data = new Float32Array(bytes.length / 3 * 7);
   // Sub-voxel scatter keeps the quantized cloud continuous even edge-on.
-  const coordinate = (i) => (bytes[i] - 128 + Math.random() - .5) / 95;
+  const coordinate = (i: number) => (bytes[i] - 128 + Math.random() - .5) / 95;
   for (let i = 0, j = 0; i < bytes.length; i += 3, j += 7) {
     const x = coordinate(i);
     const y = coordinate(i + 1);
@@ -25,7 +25,7 @@ function createStars(bytes) {
   return data;
 }
 
-function glow(ctx, radius, color) {
+function glow(ctx: CanvasRenderingContext2D, radius: number, color: string) {
   const gradient = ctx.createRadialGradient(0, 0, 0, 0, 0, radius);
   gradient.addColorStop(0, color);
   gradient.addColorStop(1, 'transparent');
@@ -33,20 +33,21 @@ function glow(ctx, radius, color) {
   ctx.fillRect(-radius, -radius, 2 * radius, 2 * radius);
 }
 
-export function createGalaxy(canvas, invalidate) {
+export function createGalaxy(canvas: HTMLCanvasElement, invalidate: () => void) {
   const sky = document.createElement('canvas');
   sky.className = 'sky';
   const shimmer = document.createElement('canvas');
   shimmer.className = 'sky';
   canvas.before(sky, shimmer);
-  const lights = shimmer.getContext('2d');
-  const drifting = [];
+  const lights = shimmer.getContext('2d')!;
+  const drifting: { x: number; y: number; depth: number; phase: number; frequency: number }[] = [];
   let skyTime = 0;
   let lastPaint = -1;
-  let x, y, radius, render;
+  let x: number, y: number, radius: number;
+  let render: ReturnType<typeof createRenderer> | undefined;
 
   async function load() {
-    let stars;
+    let stars: Float32Array;
     try {
       const response = await fetch('/models/space/stars.bin');
       const bytes = new Uint8Array(await response.arrayBuffer());
@@ -87,7 +88,7 @@ export function createGalaxy(canvas, invalidate) {
     lights.scale(ratio, ratio);
     drifting.length = 0;
     lastPaint = -1;
-    const stars = sky.getContext('2d');
+    const stars = sky.getContext('2d')!;
     stars.fillStyle = '#08080e';
     stars.fillRect(0, 0, width, height);
     stars.translate(x, y);
@@ -113,7 +114,7 @@ export function createGalaxy(canvas, invalidate) {
     }
   }
 
-  function drawSky(elapsed) {
+  function drawSky(elapsed: number) {
     skyTime += elapsed;
     if (skyTime - lastPaint < 1 / 15) return;
     lastPaint = skyTime;
@@ -132,7 +133,7 @@ export function createGalaxy(canvas, invalidate) {
     }
   }
 
-  function draw(angle, tilt, elapsed) {
+  function draw(angle: number, tilt: number, elapsed: number) {
     drawSky(elapsed);
     render?.(angle, tilt, x, y, radius);
   }

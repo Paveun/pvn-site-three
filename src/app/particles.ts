@@ -27,25 +27,28 @@ const fragment = `
   }
 `;
 
-export function createRenderer(canvas, stars) {
+type Renderer = (angle: number, tilt: number, x: number, y: number, radius: number) => void;
+
+export function createRenderer(canvas: HTMLCanvasElement, stars: Float32Array): Renderer {
   const gl = canvas.getContext('webgl', { antialias: false, depth: false });
   if (!gl) return softwareRenderer(canvas, stars);
 
   const program = gl.createProgram();
-  for (const [type, source] of [[gl.VERTEX_SHADER, vertex], [gl.FRAGMENT_SHADER, fragment]]) {
+  for (const [type, source] of [[gl.VERTEX_SHADER, vertex], [gl.FRAGMENT_SHADER, fragment]] as const) {
     const shader = gl.createShader(type);
+    if (!shader) throw new Error('Unable to create galaxy shader');
     gl.shaderSource(shader, source);
     gl.compileShader(shader);
-    if (!gl.getShaderParameter(shader, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(shader));
+    if (!gl.getShaderParameter(shader, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(shader) ?? 'Shader compilation failed');
     gl.attachShader(program, shader);
     gl.deleteShader(shader);
   }
   gl.linkProgram(program);
-  if (!gl.getProgramParameter(program, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(program));
+  if (!gl.getProgramParameter(program, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(program) ?? 'Shader link failed');
   gl.useProgram(program);
   gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
   gl.bufferData(gl.ARRAY_BUFFER, stars, gl.STATIC_DRAW);
-  for (const [name, count, offset] of [['star', 4, 0], ['color', 3, 16]]) {
+  for (const [name, count, offset] of [['star', 4, 0], ['color', 3, 16]] as const) {
     const location = gl.getAttribLocation(program, name);
     gl.enableVertexAttribArray(location);
     gl.vertexAttribPointer(location, count, gl.FLOAT, false, 28, offset);
@@ -67,8 +70,8 @@ export function createRenderer(canvas, stars) {
 }
 
 // Keep perspective and orbit interaction when hardware acceleration is unavailable.
-function softwareRenderer(canvas, stars) {
-  const ctx = canvas.getContext('2d');
+function softwareRenderer(canvas: HTMLCanvasElement, stars: Float32Array): Renderer {
+  const ctx = canvas.getContext('2d')!;
   return (angle, tilt, x, y, radius) => {
     ctx.clearRect(0, 0, canvas.width, canvas.height);
     ctx.save();

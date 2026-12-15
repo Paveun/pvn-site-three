@@ -24,14 +24,14 @@ const TAGLINES = [
   "Never trust atoms; they make up everything",
 ];
 
-export async function fetchTagline(signal) {
+export async function fetchTagline(signal: AbortSignal): Promise<string | undefined> {
   try {
     const response = await fetch('https://icanhazdadjoke.com/', {
       headers: { Accept: 'application/json' },
       signal: AbortSignal.any([signal, AbortSignal.timeout(4500)]),
     });
     if (!response.ok) throw new Error('Joke unavailable');
-    const { joke } = await response.json();
+    const { joke }: { joke?: unknown } = await response.json();
     if (typeof joke !== 'string' || !joke.trim()) throw new Error('Missing joke');
     return joke;
   } catch {
