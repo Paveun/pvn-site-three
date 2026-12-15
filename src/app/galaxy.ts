@@ -1,0 +1,142 @@
+import { createRenderer } from './particles';
+
+function createStars(bytes: Uint8Array) {
+  const data = new Float32Array(bytes.length / 3 * 7);
+  // Sub-voxel scatter keeps the quantized cloud continuous even edge-on.
+  const coordinate = (i: number) => (bytes[i] - 128 + Math.random() - .5) / 95;
+  for (let i = 0, j = 0; i < bytes.length; i += 3, j += 7) {
+    const x = coordinate(i);
+    const y = coordinate(i + 1);
+    const z = coordinate(i + 2);
+    const r = Math.hypot(x, y, z);
+    const cool = Math.min(1, r * 1.45 + Math.random() * .4);
+    const white = Math.random() ** 4;
+    const dust = i % 21 === 0;
+    const intensity = (dust ? .023 : .35 + Math.random() * .6)
+      * Math.min(1, r * 4 + .22) * Math.max(0, Math.min(1, (1.2 - r) * 3));
+    data[j] = x;
+    data[j + 1] = y;
+    data[j + 2] = z;
+    data[j + 3] = dust ? 25 + Math.random() * 40 : 1.5 + Math.random() ** 5 * 4;
+    data[j + 4] = intensity * (1 - .46 * cool ** 3 + .3 * white);
+    data[j + 5] = intensity * (.38 + .18 * cool + .55 * white);
+    data[j + 6] = intensity * (.21 + .79 * cool + .35 * white);
+  }
+  return data;
+}
+
+function glow(ctx: CanvasRenderingContext2D, radius: number, color: string) {
+  const gradient = ctx.createRadialGradient(0, 0, 0, 0, 0, radius);
+  gradient.addColorStop(0, color);
+  gradient.addColorStop(1, 'transparent');
+  ctx.fillStyle = gradient;
+  ctx.fillRect(-radius, -radius, 2 * radius, 2 * radius);
+}
+
+export function createGalaxy(canvas: HTMLCanvasElement, invalidate: () => void) {
+  const sky = document.createElement('canvas');
+  sky.className = 'sky';
+  const shimmer = document.createElement('canvas');
+  shimmer.className = 'sky';
+  canvas.before(sky, shimmer);
+  const lights = shimmer.getContext('2d')!;
+  const drifting: { x: number; y: number; depth: number; phase: number; frequency: number }[] = [];
+  let skyTime = 0;
+  let lastPaint = -1;
+  let x: number, y: number, radius: number;
+  let render: ReturnType<typeof createRenderer> | undefined;
+
+  async function load() {
+    let stars: Float32Array;
+    try {
+      const response = await fetch('/models/space/stars.bin');
+      const bytes = new Uint8Array(await response.arrayBuffer());
+      if (!response.ok || bytes.length !== 150000) throw new Error('Invalid galaxy data');
+      stars = createStars(bytes);
+    } catch {
+      // Retain a rotating star cloud if the model request fails.
+      const points = new Uint8Array(150000);
+      for (let i = 0; i < points.length; i += 3) {
+        const r = Math.random() * 95;
+        const angle = i % 2 * Math.PI + r * .046 + Math.random();
+        points[i] = 128 + r * Math.cos(angle);
+        points[i + 1] = 128 + r * Math.sin(angle);
+        points[i + 2] = 128 + (Math.random() - .5) * 12;
+      }
+      stars = createStars(points);
+    }
+    function initialize() {
+      render = createRenderer(canvas, stars);
+      invalidate();
+    }
+    canvas.addEventListener('webglcontextlost', (event) => event.preventDefault());
+    canvas.addEventListener('webglcontextrestored', initialize);
+    initialize();
+  }
+  load();
+
+  function resize() {
+    const ratio = Math.min(devicePixelRatio, 1.5, 2300 / Math.max(innerWidth, innerHeight));
+    const width = sky.width = canvas.width = Math.round(innerWidth * ratio);
+    const height = sky.height = canvas.height = Math.round(innerHeight * ratio);
+    const portrait = width <= height;
+    x = width * (portrait ? .5 : .735);
+    y = height * (portrait ? .29 : .49);
+    radius = portrait ? Math.min(width * .79, height * .405) : Math.min(width * .435, height * .82);
+    shimmer.width = width;
+    shimmer.height = height;
+    lights.scale(ratio, ratio);
+    drifting.length = 0;
+    lastPaint = -1;
+    const stars = sky.getContext('2d')!;
+    stars.fillStyle = '#08080e';
+    stars.fillRect(0, 0, width, height);
+    stars.translate(x, y);
+    stars.globalCompositeOperation = 'lighter';
+    glow(stars, radius, '#21153b');
+    glow(stars, radius * .26, '#e3483044');
+    for (let i = 0; i < width * height / (ratio * ratio * 640); i++) {
+      // Keep distant stars cached and animate only the brighter foreground layer.
+      if (i % 10 === 0) {
+        drifting.push({
+          x: Math.random() * (innerWidth + 48) - 24,
+          y: Math.random() * (innerHeight + 24) - 12,
+          depth: .4 + Math.random() * .6,
+          phase: Math.random() * Math.PI * 2,
+          frequency: .7 + Math.random() * 1.1,
+        });
+        continue;
+      }
+      const size = (.5 + Math.random() ** 8 * 1.6) * ratio;
+      stars.globalAlpha = .15 + Math.random() * .65;
+      stars.fillStyle = i % 3 ? '#eeeaff' : '#b5aeff';
+      stars.fillRect(Math.random() * width - x, Math.random() * height - y, size, size);
+    }
+  }
+
+  function drawSky(elapsed: number) {
+    skyTime += elapsed;
+    if (skyTime - lastPaint < 1 / 15) return;
+    lastPaint = skyTime;
+    lights.clearRect(0, 0, innerWidth + 1, innerHeight + 1);
+    lights.fillStyle = '#eeeaff';
+    for (const star of drifting) {
+      const { depth, phase, frequency } = star;
+      const drift = skyTime * .09 + depth;
+      const size = .6 + depth * 1.25;
+      lights.globalAlpha = .46 + .29 * Math.sin(skyTime * frequency + phase);
+      lights.fillRect(
+        star.x + 24 * depth * Math.sin(drift),
+        star.y + 12 * depth * Math.cos(drift),
+        size, size,
+      );
+    }
+  }
+
+  function draw(angle: number, tilt: number, elapsed: number) {
+    drawSky(elapsed);
+    render?.(angle, tilt, x, y, radius);
+  }
+
+  return { resize, draw };
+}
