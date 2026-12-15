@@ -24,73 +24,19 @@ const TAGLINES = [
   "Never trust atoms; they make up everything",
 ];
 
-const DEFAULT_OPTIONS = {
-  useApi: false,
-  apiFormat: 'text', // Supported values: 'text' or 'json'.
-};
-
-export const TAGLINE_SOURCE = { ...DEFAULT_OPTIONS };
-const API_ENDPOINT = 'https://icanhazdadjoke.com/';
-
-function pickRandomTagline() {
-  const index = Math.floor(Math.random() * TAGLINES.length);
-  return TAGLINES[index];
-}
-
-async function fetchTaglineFromApi(format) {
-  const acceptHeader = format === 'json' ? 'application/json' : 'text/plain';
-  const response = await fetch(API_ENDPOINT, {
-    headers: {
-      Accept: acceptHeader,
-    },
-  });
-
-  if (!response.ok) {
-    throw new Error(`Joke API request failed with status ${response.status}`);
-  }
-
-  if (format === 'json') {
-    const payload = await response.json();
-    const joke = typeof payload?.joke === 'string' ? payload.joke : '';
-    if (!joke) {
-      throw new Error('Joke API returned an unexpected payload.');
-    }
+export async function fetchTagline(signal) {
+  try {
+    const response = await fetch('https://icanhazdadjoke.com/', {
+      headers: { Accept: 'application/json' },
+      signal: AbortSignal.any([signal, AbortSignal.timeout(4500)]),
+    });
+    if (!response.ok) throw new Error('Joke unavailable');
+    const { joke } = await response.json();
+    if (typeof joke !== 'string' || !joke.trim()) throw new Error('Missing joke');
     return joke;
-  }
-
-  return response.text();
-}
-
-export async function setRandomTagline(target, options = {}) {
-  if (!target) {
-    return null;
-  }
-
-  const mergedOptions = {
-    ...DEFAULT_OPTIONS,
-    ...TAGLINE_SOURCE,
-    ...options,
-  };
-
-  let tagline = '';
-
-  if (mergedOptions.useApi) {
-    try {
-      tagline = await fetchTaglineFromApi(mergedOptions.apiFormat);
-    } catch (error) {
-      console.error('Failed to fetch tagline from API:', error);
-      tagline = '';
+  } catch {
+    if (!signal.aborted) {
+      return TAGLINES[Math.floor(Math.random() * TAGLINES.length)];
     }
   }
-
-  if (!tagline) {
-    tagline = pickRandomTagline();
-  }
-
-  target.textContent = tagline;
-  return tagline;
-}
-
-export function getTaglines() {
-  return [...TAGLINES];
 }

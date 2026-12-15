@@ -1,145 +1,131 @@
 import './style.css';
+import { createGalaxy } from './app/galaxy.js';
+import { fetchTagline } from './utils/tagline.js';
 
-import { createScene } from './app/createScene.js';
-import { createCamera } from './app/createCamera.js';
-import { createRenderer } from './app/createRenderer.js';
-import { createControls } from './app/createControls.js';
-import { addSceneLighting } from './app/createLights.js';
-import { loadModel } from './app/loadModel.js';
-import { startRenderLoop } from './app/renderLoop.js';
-import { registerResizeHandler } from './app/registerResizeHandler.js';
-import { runIntroTimeline, attachSpinHandler } from './app/animations.js';
-import { setRandomTagline, TAGLINE_SOURCE } from './utils/tagline.js';
-import { createLoadingOverlay } from './app/loadingOverlay.js';
-import { createLoadingManager, createGltfLoader } from './app/createLoadingManager.js';
+const canvas = document.querySelector('.webgl');
+const motion = document.querySelector('.motion');
+const reduced = matchMedia('(prefers-reduced-motion: reduce)');
+const tagline = document.querySelector('.sub');
+let request;
 
-const USE_REMOTE_TAGLINES = true;
-const REMOTE_FORMAT = 'json';
-
-if (USE_REMOTE_TAGLINES) {
-  TAGLINE_SOURCE.useApi = true;
-  TAGLINE_SOURCE.apiFormat = REMOTE_FORMAT;
-}
-
-function init() {
-  const canvas = document.querySelector('.webgl');
-  if (!canvas) {
-    console.error('Missing .webgl canvas element.');
+async function refreshJoke() {
+  request?.abort();
+  request = new AbortController();
+  const { signal } = request;
+  const text = await fetchTagline(signal);
+  if (signal.aborted) return;
+  if (reduced.matches) {
+    tagline.textContent = text;
     return;
   }
 
-  const loadingOverlay = createLoadingOverlay();
-  let beginIntro = () => {};
-  let activeModel = null;
+  const exit = tagline.animate(
+    [{ opacity: 1 }, { opacity: 0, transform: 'translateY(-.2em)' }],
+    { duration: 150, easing: 'ease-in' },
+  );
+  await exit.finished;
+  if (signal.aborted) return;
 
-  const rotationState = {
-    base: 0.35,
-    current: 0.35,
-  };
-
-  const loadingManager = createLoadingManager({
-    onStart: () => {
-      loadingOverlay.setStatus('Loading...');
-      loadingOverlay.setProgress(0);
-    },
-    onProgress: (_, loaded, total) => {
-      const ratio = total ? loaded / total : 0;
-      loadingOverlay.setProgress(ratio);
-    },
-    onError: (item) => {
-      console.error(`Failed to load asset: ${item}`);
-      loadingOverlay.showError('Asset failed to load');
-    },
-    onLoad: () => {
-      loadingOverlay.setProgress(1);
-      loadingOverlay.setStatus('Ready');
-      window.setTimeout(() => {
-        loadingOverlay.finish({
-          onFadeStart: beginIntro,
-        });
-      }, 150);
-    },
+  const words = text.trim().split(/\s+/);
+  const stagger = Math.min(35, 300 / words.length);
+  const line = document.createDocumentFragment();
+  words.forEach((word, index) => {
+    const span = document.createElement('span');
+    span.textContent = word;
+    span.style.setProperty('--delay', `${index * stagger}ms`);
+    if (index) line.append(' ');
+    line.append(span);
   });
-
-  const gltfLoader = createGltfLoader(loadingManager);
-
-  const scene = createScene();
-  const sizes = {
-    width: window.innerWidth,
-    height: window.innerHeight,
-  };
-
-  const camera = createCamera(sizes);
-  scene.add(camera);
-
-  addSceneLighting(scene);
-
-  const renderer = createRenderer(canvas, sizes);
-
-  const motionMediaQuery = window.matchMedia('(prefers-reduced-motion: reduce)');
-  const motionPreferences = {
-    reduceMotion: motionMediaQuery.matches,
-  };
-
-  const controls = createControls(camera, canvas);
-
-  const applyMotionPreference = (shouldReduce) => {
-    motionPreferences.reduceMotion = shouldReduce;
-    rotationState.current = shouldReduce ? 0 : rotationState.base;
-  };
-
-  if (motionMediaQuery.addEventListener) {
-    motionMediaQuery.addEventListener('change', (event) => {
-      applyMotionPreference(event.matches);
-    });
-  } else if (motionMediaQuery.addListener) {
-    motionMediaQuery.addListener((event) => {
-      applyMotionPreference(event.matches);
-    });
-  }
-
-  applyMotionPreference(motionPreferences.reduceMotion);
-
-  registerResizeHandler({ sizes, camera, renderer });
-
-  startRenderLoop(renderer, scene, camera, controls, {
-    onFrame: (delta) => {
-      if (rotationState.current === 0 || !activeModel) {
-        return;
-      }
-
-      activeModel.rotation.y += rotationState.current * delta;
-    },
-  });
-
-  const spinButton = document.querySelector('.button.spin');
-  attachSpinHandler(spinButton, rotationState, motionPreferences);
-
-  const taglineTarget = document.querySelector('.sub');
-  setRandomTagline(taglineTarget);
-
-  beginIntro = () => {
-    runIntroTimeline({
-      camera,
-      controls,
-      rotationState,
-      reduceMotion: motionPreferences.reduceMotion,
-    });
-  };
-
-  loadModel(scene, 'space', { loader: gltfLoader })
-    .then((model) => {
-      activeModel = model;
-    })
-    .catch((error) => {
-      console.error('Failed to load model', error);
-      loadingOverlay.showError('Model failed to load');
-      window.setTimeout(() => {
-        loadingOverlay.finish({
-          onFadeStart: beginIntro,
-        });
-      }, 500);
-    });
+  tagline.replaceChildren(line);
 }
 
-init();
+refreshJoke();
+const galaxy = createGalaxy(canvas, schedule);
+let angle = 0;
+let tilt = 1.22;
+let paused = reduced.matches;
+let lastTime = 0;
+const baseSpeed = .095;
+const rampUp = 1.2;
+const slowDown = 2.4;
+let frame;
+let spin;
+
+function spinSpeed(time) {
+  if (!spin) return 0;
+  const seconds = Math.max(0, (time - spin.start) / 1000);
+  if (seconds >= rampUp + slowDown) {
+    spin = null;
+    return 0;
+  }
+
+  const rising = seconds < rampUp;
+  const t = rising ? seconds / rampUp : 1 - (seconds - rampUp) / slowDown;
+  const eased = t * t * (3 - 2 * t);
+  const initial = rising ? spin.initial : 0;
+  return initial + (baseSpeed * 5 - initial) * eased;
+}
+
+
+function render(time) {
+  frame = null;
+  // Limit ambient motion to 30 fps, keeping direct interactions responsive.
+  if (!paused && !drag && !spin && time - lastTime < 32) {
+    schedule();
+    return;
+  }
+  const elapsed = Math.min((time - lastTime) / 1000, .066);
+  lastTime = time;
+  angle += elapsed * ((paused ? 0 : baseSpeed) + spinSpeed(time));
+  galaxy.draw(angle, tilt);
+  if (!paused || spin) schedule();
+}
+
+function schedule() {
+  if (frame == null) frame = requestAnimationFrame(render);
+}
+
+function resize() {
+  galaxy.resize();
+  schedule();
+}
+
+function setPaused(value) {
+  paused = value;
+  spin = null;
+  motion.querySelector('span').textContent = paused ? 'Play rotation' : 'Pause rotation';
+  motion.querySelector('path').setAttribute('d', paused ? 'M9 7l8 5-8 5z' : 'M9 8v8m6-8v8');
+  schedule();
+}
+
+motion.addEventListener('click', () => setPaused(!paused));
+reduced.addEventListener('change', () => setPaused(reduced.matches));
+document.querySelector('.spin').addEventListener('click', () => {
+  refreshJoke();
+  if (reduced.matches) angle += 1;
+  else {
+    const start = performance.now();
+    spin = { start, initial: spinSpeed(start) };
+  }
+  schedule();
+});
+
+let drag;
+canvas.addEventListener('pointerdown', (event) => {
+  if (!event.isPrimary) return;
+  canvas.setPointerCapture(event.pointerId);
+  drag = { x: event.clientX, y: event.clientY, angle, tilt };
+});
+canvas.addEventListener('pointermove', (event) => {
+  if (!drag || !canvas.hasPointerCapture(event.pointerId)) return;
+  angle = drag.angle + (event.clientX - drag.x) * .009;
+  tilt = drag.tilt + (event.clientY - drag.y) * .007;
+  schedule();
+});
+canvas.addEventListener('lostpointercapture', () => {
+  drag = null;
+});
+
+window.addEventListener('resize', resize);
+resize();
+setPaused(paused);

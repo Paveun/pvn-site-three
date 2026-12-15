@@ -1,9 +1,9 @@
 # pvn-site-three
 
-Minimal landing page powered by Vite, Three.js, and GSAP. Use this README for quick setup, verification, and deployment context when returning to the project after a break.
+Minimal landing page powered by Vite, WebGL, and self-hosted DM Sans. Use this README for quick setup, verification, and deployment context when returning to the project after a break.
 
 ## Prerequisites
-- Node.js 20+ (provided automatically via `nix develop` if you use the flake).
+- Node.js 22.12+ (provided automatically via `nix develop` if you use the flake).
 - npm (bundled with Node). Run `npm install` once per machine or when dependencies change.
 
 ## Local Development
@@ -27,16 +27,12 @@ nix develop
 Drops you into the shared dev shell defined in `flake.nix`, preloading Node.js, TypeScript tooling, and `npm-check-updates` so all contributors share the same toolchain.
 
 ## Testing Notes
-No automated tests are in place yet. Manually verify the loading animation, model interaction, and navigation links after each change. Record any console warnings in your PR description for future follow-up.
+Check rotation, pause, drag, spin, and social links on desktop and mobile. With reduced motion enabled, the galaxy starts paused and spin changes its orientation immediately.
 
-## Tagline Source Toggle
-The tagline under the title can be served from the local pun list or fetched from https://icanhazdadjoke.com.
-```js
-// src/main.js
-const USE_REMOTE_TAGLINES = true; // flip to false to use the bundled list
-const REMOTE_FORMAT = 'json';     // or 'text' to request plain text
-```
-When `USE_REMOTE_TAGLINES` is enabled the app issues a fetch request with the matching `Accept` header. If the network call fails, we fall back to the local collection automatically.
+## Rendering and taglines
+`src/app/galaxy.js` loads a 150 KB point cloud derived from Loïc Norgeot’s [Need some space?](https://sketchfab.com/3d-models/need-some-space-d6521362b37b48e3a82bce4911409303) ([CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)). Run `node scripts/pack-galaxy.js` to regenerate `public/models/space/stars.bin` from the original model. The renderer adds new colors and perspective in a single WebGL draw call, with a Canvas 2D projection fallback. Drag horizontally to spin or vertically to tilt through the galactic plane.
+
+The page requests a joke from https://icanhazdadjoke.com/ on load and on each spin. A new request cancels the previous one. On failure or timeout, `src/utils/tagline.js` picks from its bundled list.
 
 ## Deployment
 The main branch is wired to Cloudflare Pages for automatic deployments. Merges to `main` trigger a new build; check Cloudflare’s dashboard for progress and purge the cache if assets change.

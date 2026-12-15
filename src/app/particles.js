@@ -1,0 +1,94 @@
+const vertex = `
+  attribute vec4 star;
+  attribute vec3 color;
+  uniform vec4 view;
+  uniform vec4 rotation;
+  uniform float scale;
+  varying vec3 light;
+
+  void main() {
+    vec2 p = mat2(rotation.x, rotation.y, -rotation.y, rotation.x) * star.xy;
+    vec2 yz = mat2(rotation.z, rotation.w, -rotation.w, rotation.z) * vec2(p.y, star.z);
+    float perspective = 2.2 / (2.2 - yz.y);
+    vec2 screen = mat2(.882, -.471, .471, .882) * vec2(p.x, yz.x);
+    gl_Position = vec4(view.xy + screen * view.zw * perspective, 0., 1.);
+    gl_PointSize = max(1., star.w * scale * perspective);
+    light = color * perspective;
+  }
+`;
+
+const fragment = `
+  precision mediump float;
+  varying vec3 light;
+  void main() {
+    vec2 offset = gl_PointCoord * 2. - 1.;
+    float intensity = max(0., 1. - dot(offset, offset));
+    gl_FragColor = vec4(light * intensity * intensity, max(max(light.r, light.g), light.b) * intensity * intensity);
+  }
+`;
+
+export function createRenderer(canvas, stars) {
+  const gl = canvas.getContext('webgl', { antialias: false, depth: false });
+  if (!gl) return softwareRenderer(canvas, stars);
+
+  const program = gl.createProgram();
+  for (const [type, source] of [[gl.VERTEX_SHADER, vertex], [gl.FRAGMENT_SHADER, fragment]]) {
+    const shader = gl.createShader(type);
+    gl.shaderSource(shader, source);
+    gl.compileShader(shader);
+    if (!gl.getShaderParameter(shader, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(shader));
+    gl.attachShader(program, shader);
+    gl.deleteShader(shader);
+  }
+  gl.linkProgram(program);
+  if (!gl.getProgramParameter(program, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(program));
+  gl.useProgram(program);
+  gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
+  gl.bufferData(gl.ARRAY_BUFFER, stars, gl.STATIC_DRAW);
+  for (const [name, count, offset] of [['star', 4, 0], ['color', 3, 16]]) {
+    const location = gl.getAttribLocation(program, name);
+    gl.enableVertexAttribArray(location);
+    gl.vertexAttribPointer(location, count, gl.FLOAT, false, 28, offset);
+  }
+  gl.enable(gl.BLEND);
+  gl.blendFunc(gl.ONE, gl.ONE);
+  const view = gl.getUniformLocation(program, 'view');
+  const rotation = gl.getUniformLocation(program, 'rotation');
+  const scale = gl.getUniformLocation(program, 'scale');
+  return (angle, tilt, x, y, radius) => {
+    const { width, height } = canvas;
+    gl.viewport(0, 0, width, height);
+    gl.clear(gl.COLOR_BUFFER_BIT);
+    gl.uniform4f(view, 2 * x / width - 1, 1 - 2 * y / height, 2 * radius / width, -2 * radius / height);
+    gl.uniform4f(rotation, Math.cos(angle), Math.sin(angle), Math.cos(tilt), Math.sin(tilt));
+    gl.uniform1f(scale, radius / 600);
+    gl.drawArrays(gl.POINTS, 0, stars.length / 7);
+  };
+}
+
+// Keep perspective and orbit interaction when hardware acceleration is unavailable.
+function softwareRenderer(canvas, stars) {
+  const ctx = canvas.getContext('2d');
+  return (angle, tilt, x, y, radius) => {
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.rotate(-.49);
+    ctx.globalCompositeOperation = 'lighter';
+    const c = Math.cos(angle);
+    const s = Math.sin(angle);
+    const ct = Math.cos(tilt);
+    const st = Math.sin(tilt);
+    for (let i = 0; i < stars.length; i += 14) {
+      const u = stars[i] * c - stars[i + 1] * s;
+      const v = stars[i] * s + stars[i + 1] * c;
+      const z = stars[i + 2];
+      const factor = radius * 2.2 / (2.2 - v * st - z * ct);
+      const size = Math.min(6, stars[i + 3]) * factor / 770;
+      ctx.fillStyle = stars[i + 4] > stars[i + 6] ? '#ff8963' : '#baaeff';
+      ctx.globalAlpha = Math.min(1, stars[i + 5] * factor / radius);
+      ctx.fillRect(u * factor, (v * ct - z * st) * factor, size, size);
+    }
+    ctx.restore();
+  };
+}
