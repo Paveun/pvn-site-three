@@ -36,7 +36,13 @@ function glow(ctx, radius, color) {
 export function createGalaxy(canvas, invalidate) {
   const sky = document.createElement('canvas');
   sky.className = 'sky';
-  canvas.before(sky);
+  const shimmer = document.createElement('canvas');
+  shimmer.className = 'sky';
+  canvas.before(sky, shimmer);
+  const lights = shimmer.getContext('2d');
+  const drifting = [];
+  let skyTime = 0;
+  let lastPaint = -1;
   let x, y, radius, render;
 
   async function load() {
@@ -76,6 +82,11 @@ export function createGalaxy(canvas, invalidate) {
     x = width * (portrait ? .5 : .735);
     y = height * (portrait ? .29 : .49);
     radius = portrait ? Math.min(width * .79, height * .405) : Math.min(width * .435, height * .82);
+    shimmer.width = width;
+    shimmer.height = height;
+    lights.scale(ratio, ratio);
+    drifting.length = 0;
+    lastPaint = -1;
     const stars = sky.getContext('2d');
     stars.fillStyle = '#08080e';
     stars.fillRect(0, 0, width, height);
@@ -84,6 +95,17 @@ export function createGalaxy(canvas, invalidate) {
     glow(stars, radius, '#21153b');
     glow(stars, radius * .26, '#e3483044');
     for (let i = 0; i < width * height / (ratio * ratio * 640); i++) {
+      // Keep distant stars cached and animate only the brighter foreground layer.
+      if (i % 10 === 0) {
+        drifting.push({
+          x: Math.random() * (innerWidth + 48) - 24,
+          y: Math.random() * (innerHeight + 24) - 12,
+          depth: .4 + Math.random() * .6,
+          phase: Math.random() * Math.PI * 2,
+          frequency: .7 + Math.random() * 1.1,
+        });
+        continue;
+      }
       const size = (.5 + Math.random() ** 8 * 1.6) * ratio;
       stars.globalAlpha = .15 + Math.random() * .65;
       stars.fillStyle = i % 3 ? '#eeeaff' : '#b5aeff';
@@ -91,7 +113,27 @@ export function createGalaxy(canvas, invalidate) {
     }
   }
 
-  function draw(angle, tilt) {
+  function drawSky(elapsed) {
+    skyTime += elapsed;
+    if (skyTime - lastPaint < 1 / 15) return;
+    lastPaint = skyTime;
+    lights.clearRect(0, 0, innerWidth + 1, innerHeight + 1);
+    lights.fillStyle = '#eeeaff';
+    for (const star of drifting) {
+      const { depth, phase, frequency } = star;
+      const drift = skyTime * .09 + depth;
+      const size = .6 + depth * 1.25;
+      lights.globalAlpha = .46 + .29 * Math.sin(skyTime * frequency + phase);
+      lights.fillRect(
+        star.x + 24 * depth * Math.sin(drift),
+        star.y + 12 * depth * Math.cos(drift),
+        size, size,
+      );
+    }
+  }
+
+  function draw(angle, tilt, elapsed) {
+    drawSky(elapsed);
     render?.(angle, tilt, x, y, radius);
   }
 

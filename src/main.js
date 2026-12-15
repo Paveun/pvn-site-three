@@ -77,7 +77,7 @@ function render(time) {
   const elapsed = Math.min((time - lastTime) / 1000, .066);
   lastTime = time;
   angle += elapsed * ((paused ? 0 : baseSpeed) + spinSpeed(time));
-  galaxy.draw(angle, tilt);
+  galaxy.draw(angle, tilt, paused ? 0 : elapsed);
   if (!paused || spin) schedule();
 }
 
