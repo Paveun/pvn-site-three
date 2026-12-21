@@ -179,5 +179,7 @@ new ResizeObserver(updateTouchAction).observe(document.body);
 
 window.addEventListener('resize', updateTouchAction);
 window.addEventListener('resize', resize);
+// Also catch size changes without a window resize, such as styles arriving late.
+new ResizeObserver(resize).observe(canvas);
 resize();
 setPaused(paused);

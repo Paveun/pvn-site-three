@@ -81,6 +81,8 @@ export function createGalaxy(canvas: HTMLCanvasElement, invalidate: () => void) 
   load();
 
   function resize() {
+    // Safari can run this before the stylesheet applies, when sizes are meaningless.
+    if (getComputedStyle(canvas).position !== 'fixed') return;
     // Use the CSS sizes, which stay fixed while mobile browser toolbars collapse.
     const size = [sky.clientWidth, sky.clientHeight, canvas.clientHeight, devicePixelRatio].join();
     if (size === lastSize) return;
@@ -146,6 +148,7 @@ export function createGalaxy(canvas: HTMLCanvasElement, invalidate: () => void) 
   }
 
   function draw(angle: number, tilt: number, elapsed: number) {
+    if (!lastSize) return;
     drawSky(elapsed);
     if (!render) return;
     render(angle, tilt, x, y, radius);
