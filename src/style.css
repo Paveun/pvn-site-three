@@ -28,7 +28,11 @@ body {
   mask-image: linear-gradient(to right, transparent 22%, black 57%);
   touch-action: none;
   cursor: grab;
+  opacity: 0;
+  transition: opacity 1.4s ease-out;
 }
+
+.webgl.ready { opacity: 1; }
 
 .webgl:active { cursor: grabbing; }
 

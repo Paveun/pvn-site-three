@@ -145,7 +145,9 @@ export function createGalaxy(canvas: HTMLCanvasElement, invalidate: () => void) 
 
   function draw(angle: number, tilt: number, elapsed: number) {
     drawSky(elapsed);
-    render?.(angle, tilt, x, y, radius);
+    if (!render) return;
+    render(angle, tilt, x, y, radius);
+    canvas.classList.add('ready');
   }
 
   return { resize, draw };
