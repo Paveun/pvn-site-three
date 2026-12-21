@@ -50,6 +50,9 @@ const rampUp = 1.2;
 const slowDown = 2.4;
 let frame: number | null = null;
 let spin: { start: number; initial: number } | null = null;
+const friction = 1.8;
+const maxFling = 9;
+let fling: { angle: number; tilt: number } | null = null;
 
 function spinSpeed(time: number) {
   if (!spin) return 0;
@@ -66,18 +69,30 @@ function spinSpeed(time: number) {
   return initial + (baseSpeed * 5 - initial) * eased;
 }
 
+function coast(velocity: { angle: number; tilt: number }, elapsed: number) {
+  const decay = Math.exp(-friction * elapsed);
+  const travel = (1 - decay) / friction;
+  angle += velocity.angle * travel;
+  tilt += velocity.tilt * travel;
+  velocity.angle *= decay;
+  velocity.tilt *= decay;
+  if (Math.hypot(velocity.angle, velocity.tilt) < .02) fling = null;
+}
+
 function render(time: number) {
   frame = null;
   // Limit ambient motion to 30 fps, keeping direct interactions responsive.
-  if (!paused && !drag && !spin && time - lastTime < 32) {
+  if (!paused && !drag && !spin && !fling && time - lastTime < 32) {
     schedule();
     return;
   }
   const elapsed = Math.min((time - lastTime) / 1000, .066);
   lastTime = time;
-  angle += elapsed * ((paused ? 0 : baseSpeed) + spinSpeed(time));
+  // Hold the galaxy still under the pointer while it is being dragged.
+  if (!drag) angle += elapsed * ((paused ? 0 : baseSpeed) + spinSpeed(time));
+  if (fling) coast(fling, elapsed);
   galaxy.draw(angle, tilt, paused ? 0 : elapsed);
-  if (!paused || spin) schedule();
+  if (!paused || spin || fling) schedule();
 }
 
 function schedule() {
@@ -92,6 +107,7 @@ function resize() {
 function setPaused(value: boolean) {
   paused = value;
   spin = null;
+  fling = null;
   motion.querySelector('span')!.textContent = paused ? 'Play rotation' : 'Pause rotation';
   motion.querySelector('path')!.setAttribute('d', paused ? 'M9 7l8 5-8 5z' : 'M9 8v8m6-8v8');
   schedule();
@@ -110,17 +126,42 @@ document.querySelector<HTMLButtonElement>('.spin')!.addEventListener('click', ()
 });
 
 let drag: { x: number; y: number; angle: number; tilt: number; direction: number } | null = null;
+// Recent positions, used to work out how fast the galaxy was moving on release.
+let trail: { time: number; angle: number; tilt: number }[] = [];
+
+function track(time: number) {
+  trail = trail.filter((point) => time - point.time < 100);
+  trail.push({ time, angle, tilt });
+}
+
 canvas.addEventListener('pointerdown', (event) => {
   if (!event.isPrimary) return;
   canvas.setPointerCapture(event.pointerId);
   // Make the near side follow the pointer, including when viewed from behind.
   const direction = Math.sin(tilt) < 0 ? 1 : -1;
   drag = { x: event.clientX, y: event.clientY, angle, tilt, direction };
+  spin = null;
+  fling = null;
+  trail = [];
+  track(event.timeStamp);
 });
 canvas.addEventListener('pointermove', (event) => {
   if (!drag || !canvas.hasPointerCapture(event.pointerId)) return;
   angle = drag.angle + drag.direction * (event.clientX - drag.x) * .009;
   tilt = drag.tilt - (event.clientY - drag.y) * .007;
+  track(event.timeStamp);
+  schedule();
+});
+canvas.addEventListener('pointerup', (event) => {
+  if (!drag || !canvas.hasPointerCapture(event.pointerId) || reduced.matches) return;
+  track(event.timeStamp);
+  const first = trail[0];
+  const seconds = Math.max(.016, (event.timeStamp - first.time) / 1000);
+  const velocity = { angle: (angle - first.angle) / seconds, tilt: (tilt - first.tilt) / seconds };
+  const speed = Math.hypot(velocity.angle, velocity.tilt);
+  if (speed < .1) return;
+  const limit = Math.min(1, maxFling / speed);
+  fling = { angle: velocity.angle * limit, tilt: velocity.tilt * limit };
   schedule();
 });
 canvas.addEventListener('lostpointercapture', () => {
