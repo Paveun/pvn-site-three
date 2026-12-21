@@ -133,6 +133,8 @@ footer {
 }
 
 footer div { gap: 10px; }
+.hint { transition: opacity .6s, visibility .6s; }
+.hint.done { opacity: 0; visibility: hidden; }
 .motion { min-height: 44px; }
 .motion svg { width: 32px; border: 1px solid #ffffff45; border-radius: 50%; }
 

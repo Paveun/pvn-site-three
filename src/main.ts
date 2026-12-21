@@ -6,6 +6,7 @@ const canvas = document.querySelector<HTMLCanvasElement>('.webgl')!;
 const motion = document.querySelector<HTMLButtonElement>('.motion')!;
 const reduced = matchMedia('(prefers-reduced-motion: reduce)');
 const tagline = document.querySelector<HTMLParagraphElement>('.sub')!;
+const hint = document.querySelector<HTMLDivElement>('.hint')!;
 let request: AbortController | undefined;
 
 async function refreshJoke() {
@@ -149,6 +150,7 @@ canvas.addEventListener('pointermove', (event) => {
   if (!drag || !canvas.hasPointerCapture(event.pointerId)) return;
   angle = drag.angle + drag.direction * (event.clientX - drag.x) * .009;
   tilt = drag.tilt - (event.clientY - drag.y) * .007;
+  if (Math.hypot(event.clientX - drag.x, event.clientY - drag.y) > 30) hint.classList.add('done');
   track(event.timeStamp);
   schedule();
 });
