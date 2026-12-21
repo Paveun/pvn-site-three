@@ -33,6 +33,6 @@
 - Flag asset or environment changes explicitly so reviewers can refresh local data.
 
 ## Asset & Configuration Notes
-- Preserve third-party attributions as in the `index.html` comment; keep `license.txt` beside both the source model and the packed stars.
+- Preserve third-party attributions as in the `index.html` comment and the visible footer credit; keep `license.txt` beside both the source model and the packed stars.
 - Run `bun run pack:galaxy` after updating the source model and commit the regenerated `public/models/space/stars.bin`.
 - Update branding assets such as `public/orbit.svg` alongside copy or design tweaks to prevent drift.

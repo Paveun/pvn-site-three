@@ -133,6 +133,8 @@ footer {
 }
 
 footer div { gap: 10px; }
+.credit { margin: 0; font-size: 12px; color: #9391a0; }
+.credit a { padding-block: 8px; text-decoration: underline; text-decoration-color: #ffffff45; text-underline-offset: 3px; }
 .hint { transition: opacity .6s, visibility .6s; }
 .hint.done { opacity: 0; visibility: hidden; }
 .motion { min-height: 44px; }
@@ -151,7 +153,8 @@ footer div { gap: 10px; }
   h1 { font-size: min(21vw, 13svh); }
   .sub { margin: 1.1em auto 1.3em; font-size: 17px; max-width: 32ch; }
   .spin { margin: auto; padding: 15px 23px; }
-  footer { font-size: 12px; }
+  footer { font-size: 12px; flex-wrap: wrap; row-gap: 6px; }
+  .credit { order: 1; width: 100%; font-size: 11px; text-align: center; }
 }
 
 /* Landscape phones */
