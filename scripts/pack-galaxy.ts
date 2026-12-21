@@ -1,6 +1,6 @@
 // Quantize the original CC BY 4.0 point cloud by Loïc Norgeot.
-// See public/models/space/license.txt for attribution and source.
-const folder = 'public/models/space/';
+// See assets/models/space/license.txt for attribution and source.
+const folder = 'assets/models/space/';
 const { accessors, buffers }: {
   accessors: { count: number }[];
   buffers: { uri: string }[];
@@ -12,4 +12,4 @@ for (let i = 0; i < points.length; i++) {
   const value = source.getFloat32(i * 4, true) - center[i % 3];
   points[i] = Math.max(0, Math.min(255, Math.round(128 + value / 1.6)));
 }
-await Bun.write(folder + 'stars.bin', points);
+await Bun.write('public/models/space/stars.bin', points);

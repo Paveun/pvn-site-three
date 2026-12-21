@@ -4,7 +4,8 @@
 - `index.html` defines the layout, loads `src/main.ts`, and anchors the `.webgl` canvas.
 - `src/main.ts` orchestrates the WebGL scene and animation loop; break new features into helper modules imported here.
 - `src/style.css` holds global styles; keep selector blocks grouped and reuse existing class names.
-- Runtime assets live in `public/`. The original GLTF, packed star positions, and license live in `public/models/space/`.
+- Runtime assets live in `public/`. The packed star positions and license live in `public/models/space/`.
+- Source files that should not be deployed live in `assets/`, including the original GLTF in `assets/models/space/`.
 - Extend the shared dev shell via `flake.nix` by adding tools to `buildInputs`.
 
 ## Build, Test, and Development Commands
@@ -32,6 +33,6 @@
 - Flag asset or environment changes explicitly so reviewers can refresh local data.
 
 ## Asset & Configuration Notes
-- Preserve third-party attributions as in the `index.html` comment; keep licenses beside models (`public/models/space/license.txt`).
+- Preserve third-party attributions as in the `index.html` comment; keep `license.txt` beside both the source model and the packed stars.
 - Run `bun run pack:galaxy` after updating the source model and commit the regenerated `public/models/space/stars.bin`.
 - Update branding assets such as `public/orbit.svg` alongside copy or design tweaks to prevent drift.
