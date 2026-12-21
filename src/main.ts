@@ -109,16 +109,18 @@ document.querySelector<HTMLButtonElement>('.spin')!.addEventListener('click', ()
   schedule();
 });
 
-let drag: { x: number; y: number; angle: number; tilt: number } | null = null;
+let drag: { x: number; y: number; angle: number; tilt: number; direction: number } | null = null;
 canvas.addEventListener('pointerdown', (event) => {
   if (!event.isPrimary) return;
   canvas.setPointerCapture(event.pointerId);
-  drag = { x: event.clientX, y: event.clientY, angle, tilt };
+  // Make the near side follow the pointer, including when viewed from behind.
+  const direction = Math.sin(tilt) < 0 ? 1 : -1;
+  drag = { x: event.clientX, y: event.clientY, angle, tilt, direction };
 });
 canvas.addEventListener('pointermove', (event) => {
   if (!drag || !canvas.hasPointerCapture(event.pointerId)) return;
-  angle = drag.angle + (event.clientX - drag.x) * .009;
-  tilt = drag.tilt + (event.clientY - drag.y) * .007;
+  angle = drag.angle + drag.direction * (event.clientX - drag.x) * .009;
+  tilt = drag.tilt - (event.clientY - drag.y) * .007;
   schedule();
 });
 canvas.addEventListener('lostpointercapture', () => {
