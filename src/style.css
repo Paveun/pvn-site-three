@@ -133,8 +133,8 @@ footer {
 }
 
 footer div { gap: 10px; }
-.credit { margin: 0; font-size: 12px; color: #9391a0; }
-.credit a { padding-block: 8px; text-decoration: underline; text-decoration-color: #ffffff45; text-underline-offset: 3px; }
+.credit { margin: 0; font-size: 12px; color: #a9a7b5; }
+.credit a { padding-block: 8px; white-space: nowrap; text-decoration: underline; text-decoration-color: #ffffff45; text-underline-offset: 3px; }
 .hint { transition: opacity .6s, visibility .6s; }
 .hint.done { opacity: 0; visibility: hidden; }
 .motion { min-height: 44px; }
@@ -157,11 +157,18 @@ footer div { gap: 10px; }
   .credit { order: 1; width: 100%; font-size: 11px; text-align: center; }
 }
 
+/* Short portrait phones */
+@media (max-aspect-ratio: 1/1) and (max-height: 620px) {
+  main { margin-block: max(130px, 42svh - 48px) 2svh; }
+  .sub { margin: .7em auto 1em; font-size: 16px; line-height: 1.4; }
+  .spin { padding: 12px 22px; }
+}
+
 /* Landscape phones */
 @media (max-height: 500px) and (min-aspect-ratio: 1/1) {
   body { --top-space: 14px; }
   header img { width: 46px; }
-  main { margin-block: 1svh; }
+  main { margin-block: 0; }
   h1 { font-size: min(10.7vw, 20svh); }
   .sub { font-size: 16px; line-height: 1.4; margin: .8em 0 1em; }
   .spin { padding: 11px 20px; }
