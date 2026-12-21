@@ -29,6 +29,8 @@ Drops you into the shared dev shell defined in `flake.nix`, preloading Bun, Node
 
 ## Testing Notes
 - On desktop and mobile, check rotation, drag, tilt, spin, and both profile links.
+- Hold the galaxy mid-drag: it should stay put. Flick it: it should coast to a stop, except with reduced motion enabled.
+- On a landscape phone, everything should fit. Where the page is taller than the screen, vertical swipes on the galaxy should scroll it.
 - Pause and resume the scene. The galaxy and background stars should stop and restart together.
 - Spin several times. The heading should stay anchored as jokes of different lengths appear.
 - With reduced motion enabled, the scene starts paused. Spin changes the viewing angle immediately and the new joke appears without animation.
