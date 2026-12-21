@@ -168,6 +168,14 @@ canvas.addEventListener('lostpointercapture', () => {
   drag = null;
 });
 
+// Leave vertical swipes to the browser whenever the page needs to scroll.
+function updateTouchAction() {
+  const scrolls = document.documentElement.scrollHeight > innerHeight + 1;
+  canvas.style.touchAction = scrolls ? 'pan-y' : '';
+}
+new ResizeObserver(updateTouchAction).observe(document.body);
+
+window.addEventListener('resize', updateTouchAction);
 window.addEventListener('resize', resize);
 resize();
 setPaused(paused);

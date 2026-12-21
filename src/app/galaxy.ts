@@ -41,6 +41,9 @@ export function createGalaxy(canvas: HTMLCanvasElement, invalidate: () => void) 
   canvas.before(sky, shimmer);
   const lights = shimmer.getContext('2d')!;
   const drifting: { x: number; y: number; depth: number; phase: number; frequency: number }[] = [];
+  let lastSize = '';
+  let skyWidth = 0;
+  let skyHeight = 0;
   let skyTime = 0;
   let lastPaint = -1;
   let x: number, y: number, radius: number;
@@ -76,31 +79,38 @@ export function createGalaxy(canvas: HTMLCanvasElement, invalidate: () => void) 
   load();
 
   function resize() {
-    const ratio = Math.min(devicePixelRatio, 1.5, 2300 / Math.max(innerWidth, innerHeight));
-    const width = sky.width = canvas.width = Math.round(innerWidth * ratio);
-    const height = sky.height = canvas.height = Math.round(innerHeight * ratio);
+    // Use the CSS sizes, which stay fixed while mobile browser toolbars collapse.
+    const size = [sky.clientWidth, sky.clientHeight, canvas.clientHeight, devicePixelRatio].join();
+    if (size === lastSize) return;
+    lastSize = size;
+    skyWidth = sky.clientWidth;
+    skyHeight = sky.clientHeight;
+    const ratio = Math.min(devicePixelRatio, 1.5, 2300 / Math.max(skyWidth, skyHeight));
+    const width = sky.width = canvas.width = Math.round(skyWidth * ratio);
+    const height = canvas.height = Math.round(canvas.clientHeight * ratio);
+    const fullHeight = sky.height = Math.round(skyHeight * ratio);
     const portrait = width <= height;
     x = width * (portrait ? .5 : .735);
     y = height * (portrait ? .29 : .49);
     radius = portrait ? Math.min(width * .79, height * .405) : Math.min(width * .435, height * .82);
     shimmer.width = width;
-    shimmer.height = height;
+    shimmer.height = fullHeight;
     lights.scale(ratio, ratio);
     drifting.length = 0;
     lastPaint = -1;
     const stars = sky.getContext('2d')!;
     stars.fillStyle = '#08080e';
-    stars.fillRect(0, 0, width, height);
+    stars.fillRect(0, 0, width, fullHeight);
     stars.translate(x, y);
     stars.globalCompositeOperation = 'lighter';
     glow(stars, radius, '#21153b');
     glow(stars, radius * .26, '#e3483044');
-    for (let i = 0; i < width * height / (ratio * ratio * 640); i++) {
+    for (let i = 0; i < width * fullHeight / (ratio * ratio * 640); i++) {
       // Keep distant stars cached and animate only the brighter foreground layer.
       if (i % 10 === 0) {
         drifting.push({
-          x: Math.random() * (innerWidth + 48) - 24,
-          y: Math.random() * (innerHeight + 24) - 12,
+          x: Math.random() * (skyWidth + 48) - 24,
+          y: Math.random() * (skyHeight + 24) - 12,
           depth: .4 + Math.random() * .6,
           phase: Math.random() * Math.PI * 2,
           frequency: .7 + Math.random() * 1.1,
@@ -110,7 +120,7 @@ export function createGalaxy(canvas: HTMLCanvasElement, invalidate: () => void) 
       const size = (.5 + Math.random() ** 8 * 1.6) * ratio;
       stars.globalAlpha = .15 + Math.random() * .65;
       stars.fillStyle = i % 3 ? '#eeeaff' : '#b5aeff';
-      stars.fillRect(Math.random() * width - x, Math.random() * height - y, size, size);
+      stars.fillRect(Math.random() * width - x, Math.random() * fullHeight - y, size, size);
     }
   }
 
@@ -118,7 +128,7 @@ export function createGalaxy(canvas: HTMLCanvasElement, invalidate: () => void) 
     skyTime += elapsed;
     if (skyTime - lastPaint < 1 / 15) return;
     lastPaint = skyTime;
-    lights.clearRect(0, 0, innerWidth + 1, innerHeight + 1);
+    lights.clearRect(0, 0, skyWidth + 1, skyHeight + 1);
     lights.fillStyle = '#eeeaff';
     for (const star of drifting) {
       const { depth, phase, frequency } = star;
