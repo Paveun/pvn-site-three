@@ -29,12 +29,14 @@ Drops you into the shared dev shell defined in `flake.nix`, preloading Bun, Node
 
 ## Testing Notes
 - On desktop and mobile, check rotation, drag, tilt, spin, and both profile links.
+- Hold the galaxy mid-drag: it should stay put. Flick it: it should coast to a stop, except with reduced motion enabled.
+- On a landscape phone, everything should fit. Where the page is taller than the screen, vertical swipes on the galaxy should scroll it.
 - Pause and resume the scene. The galaxy and background stars should stop and restart together.
 - Spin several times. The heading should stay anchored as jokes of different lengths appear.
 - With reduced motion enabled, the scene starts paused. Spin changes the viewing angle immediately and the new joke appears without animation.
 
 ## Rendering and taglines
-`src/app/galaxy.ts` loads a 150 KB point cloud derived from Loïc Norgeot’s [Need some space?](https://sketchfab.com/3d-models/need-some-space-d6521362b37b48e3a82bce4911409303) ([CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)). Run `bun run pack:galaxy` to regenerate `public/models/space/stars.bin` from the original model. The renderer adds new colors and perspective in a single WebGL draw call, with a Canvas 2D projection fallback. Drag horizontally to spin or vertically to tilt through the galactic plane.
+`src/app/galaxy.ts` loads a 150 KB point cloud derived from Loïc Norgeot’s [Need some space?](https://sketchfab.com/3d-models/need-some-space-d6521362b37b48e3a82bce4911409303) ([CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)). Run `bun run pack:galaxy` to regenerate `public/models/space/stars.bin` from the original model in `assets/models/space/`. The renderer adds new colors and perspective in a single WebGL draw call, with a Canvas 2D projection fallback. Drag horizontally to spin or vertically to tilt through the galactic plane.
 
 The page requests a joke from https://icanhazdadjoke.com/ on load and on each spin. A new request cancels the previous one. On failure or timeout, `src/utils/tagline.ts` picks from its bundled list.
 

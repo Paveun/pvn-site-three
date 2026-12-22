@@ -2,6 +2,8 @@
 
 * { box-sizing: border-box; }
 
+html { color-scheme: dark; }
+
 body {
   isolation: isolate;
   margin: 0;
@@ -20,7 +22,7 @@ body {
   position: fixed;
   inset: 0;
   width: 100%;
-  height: 100%;
+  height: 100lvh;
   z-index: -1;
 }
 
@@ -28,7 +30,11 @@ body {
   mask-image: linear-gradient(to right, transparent 22%, black 57%);
   touch-action: none;
   cursor: grab;
+  opacity: 0;
+  transition: opacity 1.4s ease-out;
 }
+
+.webgl.ready { opacity: 1; }
 
 .webgl:active { cursor: grabbing; }
 
@@ -38,16 +44,17 @@ header, nav, footer, button, footer div {
 }
 
 header, footer { justify-content: space-between; }
-nav { gap: clamp(20px, 3vw, 60px); }
+/* The negative margin keeps the taller links from moving the page down. */
+nav { gap: clamp(20px, 3vw, 60px); margin-block: -10px; }
 a { color: inherit; text-decoration: none; }
-nav a { display: inline-flex; align-items: center; gap: 7px; }
+nav a { display: inline-flex; align-items: center; gap: 7px; min-height: 44px; }
 nav svg { width: .9em; height: .9em; color: var(--accent); }
 h1 span { color: var(--accent); }
 
 main {
   width: 39vw;
   /* Place the wordmark independently of the height of the joke below it. */
-  margin: max(3svh, 50svh - var(--top-space) - 48px - 5.35vw - 105px) 0 3svh 3vw;
+  margin: max(3svh, 50svh - var(--top-space) - 48px - 5.35vw - 105px) 0 3svh;
 }
 
 h1 {
@@ -128,11 +135,15 @@ footer {
 }
 
 footer div { gap: 10px; }
+.credit { margin: 0; font-size: 12px; color: #a9a7b5; }
+.credit a { padding-block: 8px; white-space: nowrap; text-decoration: underline; text-decoration-color: #ffffff45; text-underline-offset: 3px; }
+.hint { transition: opacity .6s, visibility .6s; }
+.hint.done { opacity: 0; visibility: hidden; }
 .motion { min-height: 44px; }
 .motion svg { width: 32px; border: 1px solid #ffffff45; border-radius: 50%; }
 
 @media (max-aspect-ratio: 1/1) {
-  .webgl { mask-image: linear-gradient(transparent, black 12% 40%, transparent 59%); }
+  .webgl { mask-image: linear-gradient(transparent, black 12% 40%, transparent 59%); height: 100svh; }
   body { padding: 2.5svh 6vw; }
   header img { width: 46px; }
   nav { font-size: 14px; }
@@ -144,5 +155,23 @@ footer div { gap: 10px; }
   h1 { font-size: min(21vw, 13svh); }
   .sub { margin: 1.1em auto 1.3em; font-size: 17px; max-width: 32ch; }
   .spin { margin: auto; padding: 15px 23px; }
-  footer { font-size: 12px; }
+  footer { font-size: 12px; flex-wrap: wrap; row-gap: 6px; }
+  .credit { order: 1; width: 100%; font-size: 11px; text-align: center; }
+}
+
+/* Short portrait phones */
+@media (max-aspect-ratio: 1/1) and (max-height: 620px) {
+  main { margin-block: max(130px, 42svh - 48px) 2svh; }
+  .sub { margin: .7em auto 1em; font-size: 16px; line-height: 1.4; }
+  .spin { padding: 12px 22px; }
+}
+
+/* Landscape phones */
+@media (max-height: 500px) and (min-aspect-ratio: 1/1) {
+  body { --top-space: 14px; }
+  header img { width: 46px; }
+  main { margin-block: 0; }
+  h1 { font-size: min(10.7vw, 20svh); }
+  .sub { font-size: 16px; line-height: 1.4; margin: .8em 0 1em; }
+  .spin { padding: 11px 20px; }
 }
