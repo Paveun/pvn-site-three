@@ -14,7 +14,7 @@ function createStars(bytes: Uint8Array) {
     const dust = i % 21 === 0;
     // Thousands of stars overlap in the core, so dim and warm them to keep detail.
     const core = Math.max(0, 1 - r / .3) ** 2;
-    const intensity = (dust ? .023 : .35 + Math.random() * .6)
+    const intensity = (dust ? .025 : .35 + Math.random() * .6)
       * Math.min(1, r * 3 + .16) * Math.max(0, Math.min(1, (1.2 - r) * 3));
     data[j] = x;
     data[j + 1] = y;
@@ -94,9 +94,9 @@ export function createGalaxy(canvas: HTMLCanvasElement, invalidate: () => void) 
     const height = canvas.height = Math.round(canvas.clientHeight * ratio);
     const fullHeight = sky.height = Math.round(skyHeight * ratio);
     const portrait = width <= height;
-    x = width * (portrait ? .5 : .735);
-    y = height * (portrait ? .29 : .49);
-    radius = portrait ? Math.min(width * .79, height * .405) : Math.min(width * .435, height * .82);
+    x = width * (portrait ? .5 : .705);
+    y = height * (portrait ? .29 : .485);
+    radius = portrait ? Math.min(width * .84, height * .43) : Math.min(width * .52, height * .96);
     shimmer.width = width;
     shimmer.height = fullHeight;
     lights.scale(ratio, ratio);
@@ -108,7 +108,7 @@ export function createGalaxy(canvas: HTMLCanvasElement, invalidate: () => void) 
     stars.translate(x, y);
     stars.globalCompositeOperation = 'lighter';
     glow(stars, radius, '#21153b');
-    glow(stars, radius * .26, '#e3483044');
+    glow(stars, radius * .27, '#e348304c');
     for (let i = 0; i < width * fullHeight / (ratio * ratio * 640); i++) {
       // Keep distant stars cached and animate only the brighter foreground layer.
       if (i % 10 === 0) {
@@ -147,13 +147,17 @@ export function createGalaxy(canvas: HTMLCanvasElement, invalidate: () => void) 
     }
   }
 
-  function draw(angle: number, tilt: number, elapsed: number) {
+  function ready() {
+    return Boolean(render);
+  }
+
+  function draw(angle: number, tilt: number, elapsed: number, zoom = 1, camera = 1.88) {
     if (!lastSize) return;
     drawSky(elapsed);
     if (!render) return;
-    render(angle, tilt, x, y, radius);
+    render(angle, tilt, x, y, radius * zoom, camera);
     canvas.classList.add('ready');
   }
 
-  return { resize, draw };
+  return { resize, draw, ready };
 }

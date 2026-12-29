@@ -4,16 +4,19 @@ const vertex = `
   uniform vec4 view;
   uniform vec4 rotation;
   uniform float scale;
+  uniform float camera;
   varying vec3 light;
 
   void main() {
     vec2 p = mat2(rotation.x, rotation.y, -rotation.y, rotation.x) * star.xy;
     vec2 yz = mat2(rotation.z, rotation.w, -rotation.w, rotation.z) * vec2(p.y, star.z);
-    float perspective = 2.2 / (2.2 - yz.y);
+    float depth = max(.35, camera - yz.y);
+    float perspective = camera / depth;
+    float near = smoothstep(.35, .62, depth);
     vec2 screen = mat2(.882, -.471, .471, .882) * vec2(p.x, yz.x);
     gl_Position = vec4(view.xy + screen * view.zw * perspective, 0., 1.);
     gl_PointSize = max(1., star.w * scale * perspective);
-    light = color * perspective;
+    light = color * perspective * 1.06 * near;
   }
 `;
 
@@ -27,7 +30,7 @@ const fragment = `
   }
 `;
 
-type Renderer = (angle: number, tilt: number, x: number, y: number, radius: number) => void;
+type Renderer = (angle: number, tilt: number, x: number, y: number, radius: number, camera: number) => void;
 
 export function createRenderer(canvas: HTMLCanvasElement, stars: Float32Array): Renderer {
   const gl = canvas.getContext('webgl', { antialias: false, depth: false });
@@ -58,13 +61,15 @@ export function createRenderer(canvas: HTMLCanvasElement, stars: Float32Array): 
   const view = gl.getUniformLocation(program, 'view');
   const rotation = gl.getUniformLocation(program, 'rotation');
   const scale = gl.getUniformLocation(program, 'scale');
-  return (angle, tilt, x, y, radius) => {
+  const cameraLocation = gl.getUniformLocation(program, 'camera');
+  return (angle, tilt, x, y, radius, camera) => {
     const { width, height } = canvas;
     gl.viewport(0, 0, width, height);
     gl.clear(gl.COLOR_BUFFER_BIT);
     gl.uniform4f(view, 2 * x / width - 1, 1 - 2 * y / height, 2 * radius / width, -2 * radius / height);
     gl.uniform4f(rotation, Math.cos(angle), Math.sin(angle), Math.cos(tilt), Math.sin(tilt));
-    gl.uniform1f(scale, radius / 600);
+    gl.uniform1f(scale, radius / 580);
+    gl.uniform1f(cameraLocation, camera);
     gl.drawArrays(gl.POINTS, 0, stars.length / 7);
   };
 }
@@ -72,7 +77,7 @@ export function createRenderer(canvas: HTMLCanvasElement, stars: Float32Array): 
 // Keep perspective and orbit interaction when hardware acceleration is unavailable.
 function softwareRenderer(canvas: HTMLCanvasElement, stars: Float32Array): Renderer {
   const ctx = canvas.getContext('2d')!;
-  return (angle, tilt, x, y, radius) => {
+  return (angle, tilt, x, y, radius, camera) => {
     ctx.clearRect(0, 0, canvas.width, canvas.height);
     ctx.save();
     ctx.translate(x, y);
@@ -86,10 +91,13 @@ function softwareRenderer(canvas: HTMLCanvasElement, stars: Float32Array): Rende
       const u = stars[i] * c - stars[i + 1] * s;
       const v = stars[i] * s + stars[i + 1] * c;
       const z = stars[i + 2];
-      const factor = radius * 2.2 / (2.2 - v * st - z * ct);
-      const size = Math.min(6, stars[i + 3]) * factor / 770;
+      const depth = Math.max(.35, camera - v * st - z * ct);
+      const perspective = camera / depth;
+      const near = Math.min(1, Math.max(0, (depth - .35) / .27));
+      const factor = radius * perspective;
+      const size = Math.min(6, stars[i + 3]) * factor / 740;
       ctx.fillStyle = stars[i + 4] > stars[i + 6] ? '#ff8963' : '#baaeff';
-      ctx.globalAlpha = Math.min(1, stars[i + 5] * factor / radius);
+      ctx.globalAlpha = Math.min(1, stars[i + 5] * perspective * 1.06 * near);
       ctx.fillRect(u * factor, (v * ct - z * st) * factor, size, size);
     }
     ctx.restore();

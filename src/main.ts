@@ -21,7 +21,7 @@ async function refreshJoke() {
   }
 
   const exit = tagline.animate(
-    [{ opacity: 1 }, { opacity: 0, transform: 'translateY(-.2em)' }],
+    [{ opacity: 0, transform: 'translateY(-.2em)' }],
     { duration: 150, easing: 'ease-in' },
   );
   await exit.finished;
@@ -42,8 +42,15 @@ async function refreshJoke() {
 
 refreshJoke();
 const galaxy = createGalaxy(canvas, schedule);
-let angle = 0;
-let tilt = 1.22;
+const targetTilt = 1.22;
+const restCamera = 1.88;
+const introDuration = 2.4;
+const introAngle = .42;
+const introTilt = -.22;
+let intro: { start: number | null; progress: number; rotational: boolean } | null =
+  reduced.matches ? null : { start: null, progress: 0, rotational: true };
+let angle = intro ? -introAngle : 0;
+let tilt = intro ? targetTilt - introTilt : targetTilt;
 let paused = reduced.matches;
 let lastTime = 0;
 const baseSpeed = .095;
@@ -54,6 +61,23 @@ let spin: { start: number; initial: number } | null = null;
 const friction = 1.8;
 const maxFling = 9;
 let fling: { angle: number; tilt: number } | null = null;
+
+function advanceIntro(time: number) {
+  if (!intro || !galaxy.ready()) {
+    return intro ? { zoom: .78, camera: restCamera + .47 } : { zoom: 1, camera: restCamera };
+  }
+  if (intro.start == null) intro.start = time;
+  const t = Math.min(1, (time - intro.start) / (introDuration * 1000));
+  const eased = 1 - (1 - t) ** 3;
+  const delta = eased - intro.progress;
+  intro.progress = eased;
+  if (intro.rotational && !drag) {
+    angle += introAngle * delta;
+    tilt += introTilt * delta;
+  }
+  if (t >= 1) intro = null;
+  return { zoom: .78 + .22 * eased, camera: restCamera + .47 * (1 - eased) };
+}
 
 function spinSpeed(time: number) {
   if (!spin) return 0;
@@ -82,18 +106,20 @@ function coast(velocity: { angle: number; tilt: number }, elapsed: number) {
 
 function render(time: number) {
   frame = null;
-  // Limit ambient motion to 30 fps, keeping direct interactions responsive.
-  if (!paused && !drag && !spin && !fling && time - lastTime < 32) {
+  const animatingIntro = Boolean(intro && galaxy.ready());
+  // Limit ambient motion to 30 fps, keeping direct interactions and intro responsive.
+  if (!paused && !drag && !spin && !fling && !animatingIntro && time - lastTime < 32) {
     schedule();
     return;
   }
   const elapsed = Math.min((time - lastTime) / 1000, .066);
   lastTime = time;
+  const { zoom, camera } = advanceIntro(time);
   // Hold the galaxy still under the pointer while it is being dragged.
   if (!drag) angle += elapsed * ((paused ? 0 : baseSpeed) + spinSpeed(time));
   if (fling) coast(fling, elapsed);
-  galaxy.draw(angle, tilt, paused ? 0 : elapsed);
-  if (!paused || spin || fling) schedule();
+  galaxy.draw(angle, tilt, paused ? 0 : elapsed, zoom, camera);
+  if (!paused || spin || fling || (intro && galaxy.ready())) schedule();
 }
 
 function schedule() {
@@ -109,19 +135,29 @@ function setPaused(value: boolean) {
   paused = value;
   spin = null;
   fling = null;
+  if (paused && intro) intro.rotational = false;
   motion.querySelector('span')!.textContent = paused ? 'Play rotation' : 'Pause rotation';
   motion.querySelector('path')!.setAttribute('d', paused ? 'M9 7l8 5-8 5z' : 'M9 8v8m6-8v8');
   schedule();
 }
 
 motion.addEventListener('click', () => setPaused(!paused));
-reduced.addEventListener('change', () => setPaused(reduced.matches));
-document.querySelector<HTMLButtonElement>('.spin')!.addEventListener('click', () => {
+reduced.addEventListener('change', () => {
+  if (reduced.matches) intro = null;
+  setPaused(reduced.matches);
+});
+const spinButton = document.querySelector<HTMLButtonElement>('.spin')!;
+const spinIcon = spinButton.querySelector<SVGSVGElement>('svg')!;
+spinButton.addEventListener('click', () => {
   refreshJoke();
   if (reduced.matches) angle += 1;
   else {
     const start = performance.now();
     spin = { start, initial: spinSpeed(start) };
+    spinIcon.animate(
+      [{ transform: 'rotate(0deg)' }, { transform: 'rotate(360deg)' }],
+      { duration: 750, easing: 'cubic-bezier(.2, .8, .2, 1)' },
+    );
   }
   schedule();
 });
@@ -141,6 +177,7 @@ canvas.addEventListener('pointerdown', (event) => {
   // Make the near side follow the pointer, including when viewed from behind.
   const direction = Math.sin(tilt) < 0 ? 1 : -1;
   drag = { x: event.clientX, y: event.clientY, angle, tilt, direction };
+  if (intro) intro.rotational = false;
   spin = null;
   fling = null;
   trail = [];
