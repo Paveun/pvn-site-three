@@ -15,14 +15,14 @@ function createStars(bytes: Uint8Array) {
     // Thousands of stars overlap in the core, so dim and warm them to keep detail.
     const core = Math.max(0, 1 - r / .3) ** 2;
     const intensity = (dust ? .025 : .35 + Math.random() * .6)
-      * Math.min(1, r * 3 + .16) * Math.max(0, Math.min(1, (1.2 - r) * 3));
+      * Math.min(1, r * 3 + .16) * Math.max(0, Math.min(1, (1.2 - r) * 3)) * (1 - .22 * core);
     data[j] = x;
     data[j + 1] = y;
     data[j + 2] = z;
     data[j + 3] = dust ? 25 + Math.random() * 40 : 1.5 + Math.random() ** 5 * 4;
     data[j + 4] = intensity * (1 - .46 * cool ** 3 + .3 * white);
-    data[j + 5] = intensity * (.38 + .18 * cool + .55 * white) * (1 - .05 * core);
-    data[j + 6] = intensity * (.21 + .79 * cool + .35 * white) * (1 - .3 * core);
+    data[j + 5] = intensity * (.38 + .18 * cool + .55 * white) * (1 - .1 * core);
+    data[j + 6] = intensity * (.21 + .79 * cool + .35 * white) * (1 - .35 * core);
   }
   return data;
 }

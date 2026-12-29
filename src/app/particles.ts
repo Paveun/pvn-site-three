@@ -16,7 +16,7 @@ const vertex = `
     vec2 screen = mat2(.882, -.471, .471, .882) * vec2(p.x, yz.x);
     gl_Position = vec4(view.xy + screen * view.zw * perspective, 0., 1.);
     gl_PointSize = max(1., star.w * scale * perspective);
-    light = color * perspective * 1.06 * near;
+    light = color * perspective * 1.03 * near;
   }
 `;
 
@@ -97,7 +97,7 @@ function softwareRenderer(canvas: HTMLCanvasElement, stars: Float32Array): Rende
       const factor = radius * perspective;
       const size = Math.min(6, stars[i + 3]) * factor / 740;
       ctx.fillStyle = stars[i + 4] > stars[i + 6] ? '#ff8963' : '#baaeff';
-      ctx.globalAlpha = Math.min(1, stars[i + 5] * perspective * 1.06 * near);
+      ctx.globalAlpha = Math.min(1, stars[i + 5] * perspective * 1.03 * near);
       ctx.fillRect(u * factor, (v * ct - z * st) * factor, size, size);
     }
     ctx.restore();
