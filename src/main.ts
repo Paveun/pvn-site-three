@@ -131,11 +131,17 @@ function resize() {
   schedule();
 }
 
+const spinButton = document.querySelector<HTMLButtonElement>('.spin')!;
+const spinIcon = spinButton.querySelector<SVGSVGElement>('svg')!;
+
 function setPaused(value: boolean) {
   paused = value;
   spin = null;
   fling = null;
-  if (paused && intro) intro.rotational = false;
+  if (paused) {
+    if (intro) intro.rotational = false;
+    spinIcon.getAnimations().forEach((animation) => animation.cancel());
+  }
   motion.querySelector('span')!.textContent = paused ? 'Play rotation' : 'Pause rotation';
   motion.querySelector('path')!.setAttribute('d', paused ? 'M9 7l8 5-8 5z' : 'M9 8v8m6-8v8');
   schedule();
@@ -146,8 +152,6 @@ reduced.addEventListener('change', () => {
   if (reduced.matches) intro = null;
   setPaused(reduced.matches);
 });
-const spinButton = document.querySelector<HTMLButtonElement>('.spin')!;
-const spinIcon = spinButton.querySelector<SVGSVGElement>('svg')!;
 spinButton.addEventListener('click', () => {
   refreshJoke();
   if (reduced.matches) angle += 1;

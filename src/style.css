@@ -199,7 +199,11 @@ svg {
   .spin:hover { transform: translateY(-1px); }
 }
 
-.spin:active { background: #ff8066; transform: scale(.97); box-shadow: 0 4px 16px -6px rgb(255 149 124 / .35); }
+.spin:active { background: #ff8066; box-shadow: 0 4px 16px -6px rgb(255 149 124 / .35); }
+
+@media (prefers-reduced-motion: no-preference) {
+  .spin:active { transform: scale(.97); }
+}
 
 footer {
   margin-top: auto;

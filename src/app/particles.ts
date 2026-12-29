@@ -93,7 +93,8 @@ function softwareRenderer(canvas: HTMLCanvasElement, stars: Float32Array): Rende
       const z = stars[i + 2];
       const depth = Math.max(.35, camera - v * st - z * ct);
       const perspective = camera / depth;
-      const near = Math.min(1, Math.max(0, (depth - .35) / .27));
+      const t = Math.min(1, Math.max(0, (depth - .35) / .27));
+      const near = t * t * (3 - 2 * t);
       const factor = radius * perspective;
       const size = Math.min(6, stars[i + 3]) * factor / 740;
       ctx.fillStyle = stars[i + 4] > stars[i + 6] ? '#ff8963' : '#baaeff';
