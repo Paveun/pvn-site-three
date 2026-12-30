@@ -1,13 +1,14 @@
 import { createRenderer } from './particles';
 
-function createStars(bytes: Uint8Array) {
-  const data = new Float32Array(bytes.length / 3 * 7);
-  // Sub-voxel scatter keeps the quantized cloud continuous even edge-on.
-  const coordinate = (i: number) => (bytes[i] - 128 + Math.random() - .5) / 95;
-  for (let i = 0, j = 0; i < bytes.length; i += 3, j += 7) {
-    const x = coordinate(i);
-    const y = coordinate(i + 1);
-    const z = coordinate(i + 2);
+const STAR_COUNT = 50000;
+const POSITION_SCALE = 160 * 152;
+
+function createStars(positions: Float32Array) {
+  const data = new Float32Array(positions.length / 3 * 7);
+  for (let i = 0, j = 0; i < positions.length; i += 3, j += 7) {
+    const x = positions[i];
+    const y = positions[i + 1];
+    const z = positions[i + 2];
     const r = Math.hypot(x, y, z);
     const cool = Math.min(1, r * 1.45 + Math.random() * .4);
     const white = Math.random() ** 4;
@@ -55,20 +56,25 @@ export function createGalaxy(canvas: HTMLCanvasElement, invalidate: () => void) 
     let stars: Float32Array;
     try {
       const response = await fetch('/models/space/stars.bin');
-      const bytes = new Uint8Array(await response.arrayBuffer());
-      if (!response.ok || bytes.length !== 150000) throw new Error('Invalid galaxy data');
-      stars = createStars(bytes);
+      const buffer = await response.arrayBuffer();
+      if (!response.ok || buffer.byteLength !== STAR_COUNT * 6) throw new Error('Invalid galaxy data');
+      const view = new DataView(buffer);
+      const positions = new Float32Array(STAR_COUNT * 3);
+      for (let i = 0; i < positions.length; i++) {
+        positions[i] = view.getInt16(i * 2, true) / POSITION_SCALE;
+      }
+      stars = createStars(positions);
     } catch {
       // Retain a rotating star cloud if the model request fails.
-      const points = new Uint8Array(150000);
-      for (let i = 0; i < points.length; i += 3) {
-        const r = Math.random() * 95;
-        const angle = i % 2 * Math.PI + r * .046 + Math.random();
-        points[i] = 128 + r * Math.cos(angle);
-        points[i + 1] = 128 + r * Math.sin(angle);
-        points[i + 2] = 128 + (Math.random() - .5) * 12;
+      const positions = new Float32Array(STAR_COUNT * 3);
+      for (let i = 0; i < positions.length; i += 3) {
+        const r = Math.random();
+        const angle = i % 2 * Math.PI + r * 4.37 + Math.random();
+        positions[i] = r * Math.cos(angle);
+        positions[i + 1] = r * Math.sin(angle);
+        positions[i + 2] = (Math.random() - .5) * .126;
       }
-      stars = createStars(points);
+      stars = createStars(positions);
     }
     function initialize() {
       render = createRenderer(canvas, stars);
