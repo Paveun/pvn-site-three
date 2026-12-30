@@ -128,7 +128,7 @@ export function createRenderer(canvas: HTMLCanvasElement, stars: Float32Array, p
     gl.uniform4f(view, 2 * x / width - 1, 1 - 2 * y / height, 2 * radius / width, -2 * radius / height);
     gl.uniform4f(rotation, Math.cos(angle), Math.sin(angle), Math.cos(tilt), Math.sin(tilt));
     const nebulaScale = radius / 580;
-    const starScale = ratio * (.74 + .26 * Math.min(2, nebulaScale / Math.max(1, ratio)));
+    const starScale = ratio * (.42 + .58 * Math.min(1.6, nebulaScale / Math.max(1, ratio)));
     gl.uniform2f(scales, starScale, nebulaScale);
     gl.uniform1f(cameraLocation, camera);
     gl.uniform1f(timeLocation, time);
