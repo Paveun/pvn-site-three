@@ -1,4 +1,3 @@
-import './style.css';
 import { createGalaxy } from './app/galaxy';
 import { fetchTagline } from './utils/tagline';
 
@@ -107,8 +106,8 @@ function coast(velocity: { angle: number; tilt: number }, elapsed: number) {
 function render(time: number) {
   frame = null;
   const animatingIntro = Boolean(intro && galaxy.ready());
-  // Limit ambient motion to 30 fps, keeping direct interactions and intro responsive.
-  if (!paused && !drag && !spin && !fling && !animatingIntro && time - lastTime < 32) {
+  // Cap idle ambient motion around 60 fps while keeping direct interactions at native refresh.
+  if (!paused && !drag && !spin && !fling && !animatingIntro && time - lastTime < 14) {
     schedule();
     return;
   }

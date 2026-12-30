@@ -6,10 +6,12 @@ const { accessors, buffers }: {
   buffers: { uri: string }[];
 } = await Bun.file(folder + 'scene.gltf').json();
 const source = new DataView(await Bun.file(folder + buffers[0].uri).arrayBuffer());
-const points = new Uint8Array(accessors[0].count * 3);
+const points = new Uint8Array(accessors[0].count * 6);
+const output = new DataView(points.buffer);
 const center = [113.3, 110.3, 112.3];
-for (let i = 0; i < points.length; i++) {
+for (let i = 0; i < accessors[0].count * 3; i++) {
   const value = source.getFloat32(i * 4, true) - center[i % 3];
-  points[i] = Math.max(0, Math.min(255, Math.round(128 + value / 1.6)));
+  const quantized = Math.max(-32768, Math.min(32767, Math.round(value * 160)));
+  output.setInt16(i * 2, quantized, true);
 }
 await Bun.write('public/models/space/stars.bin', points);

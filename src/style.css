@@ -2,7 +2,7 @@
 
 * { box-sizing: border-box; }
 
-html { color-scheme: dark; }
+html { color-scheme: dark; background: #08080e; }
 
 ::selection { background: rgb(255 149 124 / .32); color: #fffaf8; }
 
@@ -167,6 +167,7 @@ button {
 
 svg {
   width: 21px;
+  height: auto;
   fill: none;
   stroke: currentColor;
   stroke-width: 1.8;

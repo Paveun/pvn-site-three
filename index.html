@@ -9,6 +9,8 @@
     <meta name="color-scheme" content="dark" />
     <meta name="darkreader-lock" />
     <link rel="icon" href="/orbit.svg" />
+    <link rel="stylesheet" href="/src/style.css" />
+    <link rel="preload" href="/models/space/stars.bin" as="fetch" crossorigin />
     <title>paveun.</title>
   </head>
   <body>
@@ -18,11 +20,11 @@
       <nav aria-label="Social profiles">
         <a href="https://github.com/paveun" target="_blank" rel="noreferrer">
           GitHub
-          <svg aria-hidden="true" viewBox="0 0 16 16"><path d="M3 13 13 3M4 3h9v9"/></svg>
+          <svg aria-hidden="true" width="16" height="16" viewBox="0 0 16 16" fill="none"><path d="M3 13 13 3M4 3h9v9"/></svg>
         </a>
         <a href="https://www.linkedin.com/in/anthony-tresierra-jansen-30ab39152/" target="_blank" rel="noreferrer">
           LinkedIn
-          <svg aria-hidden="true" viewBox="0 0 16 16"><path d="M3 13 13 3M4 3h9v9"/></svg>
+          <svg aria-hidden="true" width="16" height="16" viewBox="0 0 16 16" fill="none"><path d="M3 13 13 3M4 3h9v9"/></svg>
         </a>
       </nav>
     </header>
@@ -30,13 +32,13 @@
       <h1>paveun<span>.</span></h1>
       <p class="sub" aria-live="polite" aria-atomic="true">Makes computers go brr.</p>
       <button class="spin" type="button">
-        <svg viewBox="0 0 24 24"><path d="M20 10a8.5 8.5 0 1 0 0 5M20 4v6h-6"/></svg>
+        <svg width="21" height="21" viewBox="0 0 24 24" fill="none"><path d="M20 10a8.5 8.5 0 1 0 0 5M20 4v6h-6"/></svg>
         Give it a spin
       </button>
     </main>
     <footer>
       <button class="motion" type="button">
-        <svg viewBox="0 0 24 24"><path d="M9 8v8m6-8v8"/></svg>
+        <svg width="32" height="32" viewBox="0 0 24 24" fill="none"><path d="M9 8v8m6-8v8"/></svg>
         <span>Pause rotation</span>
       </button>
       <p class="credit">
@@ -44,7 +46,7 @@
         by <a href="https://sketchfab.com/norgeotloic" target="_blank" rel="noreferrer">Loïc Norgeot</a>,
         <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noreferrer">CC BY 4.0</a>
       </p>
-      <div class="hint"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 3v18M3 12h18M9 6l3-3 3 3M9 18l3 3 3-3M6 9l-3 3 3 3M18 9l3 3-3 3"/></svg>Drag to rotate</div>
+      <div class="hint"><svg aria-hidden="true" width="21" height="21" viewBox="0 0 24 24" fill="none"><path d="M12 3v18M3 12h18M9 6l3-3 3 3M9 18l3 3 3-3M6 9l-3 3 3 3M18 9l3 3-3 3"/></svg>Drag to rotate</div>
     </footer>
     <script type="module" src="/src/main.ts"></script>
   </body>
