@@ -1,3 +1,5 @@
+import { createPostProcess } from './postprocess';
+
 const vertex = `
   attribute vec4 star;
   attribute vec4 color;
@@ -77,7 +79,9 @@ type Renderer = (
 ) => void;
 
 export function createRenderer(canvas: HTMLCanvasElement, stars: Float32Array, primaryCount: number): Renderer {
-  const gl = canvas.getContext('webgl', { antialias: false, depth: false });
+  const options: WebGLContextAttributes = { antialias: false, depth: false };
+  const gl: WebGL2RenderingContext | WebGLRenderingContext | null =
+    canvas.getContext('webgl2', options) ?? canvas.getContext('webgl', options);
   if (!gl) return softwareRenderer(canvas, stars, primaryCount);
 
   const program = gl.createProgram();
@@ -90,28 +94,37 @@ export function createRenderer(canvas: HTMLCanvasElement, stars: Float32Array, p
     gl.attachShader(program, shader);
     gl.deleteShader(shader);
   }
+  gl.bindAttribLocation(program, 0, 'star');
+  gl.bindAttribLocation(program, 1, 'color');
   gl.linkProgram(program);
   if (!gl.getProgramParameter(program, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(program) ?? 'Shader link failed');
-  gl.useProgram(program);
-  gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
+
+  const starBuffer = gl.createBuffer();
+  gl.bindBuffer(gl.ARRAY_BUFFER, starBuffer);
   gl.bufferData(gl.ARRAY_BUFFER, stars, gl.STATIC_DRAW);
-  for (const [name, count, offset] of [['star', 4, 0], ['color', 4, 16]] as const) {
-    const location = gl.getAttribLocation(program, name);
-    gl.enableVertexAttribArray(location);
-    gl.vertexAttribPointer(location, count, gl.FLOAT, false, 32, offset);
-  }
-  gl.enable(gl.BLEND);
-  gl.blendFunc(gl.ONE, gl.ONE);
+
+  const post = createPostProcess(gl);
   const view = gl.getUniformLocation(program, 'view');
   const rotation = gl.getUniformLocation(program, 'rotation');
   const scales = gl.getUniformLocation(program, 'scales');
   const cameraLocation = gl.getUniformLocation(program, 'camera');
   const timeLocation = gl.getUniformLocation(program, 'time');
   const count = stars.length / 8;
+
   return (angle, tilt, x, y, radius, camera, ratio, time) => {
     const { width, height } = canvas;
+    const hdr = post ? post.begin(width, height) : false;
     gl.viewport(0, 0, width, height);
+    gl.clearColor(0, 0, 0, 0);
     gl.clear(gl.COLOR_BUFFER_BIT);
+    gl.enable(gl.BLEND);
+    gl.blendFunc(gl.ONE, gl.ONE);
+    gl.useProgram(program);
+    gl.bindBuffer(gl.ARRAY_BUFFER, starBuffer);
+    gl.enableVertexAttribArray(0);
+    gl.vertexAttribPointer(0, 4, gl.FLOAT, false, 32, 0);
+    gl.enableVertexAttribArray(1);
+    gl.vertexAttribPointer(1, 4, gl.FLOAT, false, 32, 16);
     gl.uniform4f(view, 2 * x / width - 1, 1 - 2 * y / height, 2 * radius / width, -2 * radius / height);
     gl.uniform4f(rotation, Math.cos(angle), Math.sin(angle), Math.cos(tilt), Math.sin(tilt));
     const nebulaScale = radius / 580;
@@ -120,6 +133,7 @@ export function createRenderer(canvas: HTMLCanvasElement, stars: Float32Array, p
     gl.uniform1f(cameraLocation, camera);
     gl.uniform1f(timeLocation, time);
     gl.drawArrays(gl.POINTS, 0, count);
+    if (hdr && post) post.finish(width, height);
   };
 }
 
