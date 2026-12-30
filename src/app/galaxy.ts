@@ -118,7 +118,9 @@ export function createGalaxy(canvas: HTMLCanvasElement, invalidate: () => void) 
   shimmer.className = 'sky';
   canvas.before(sky, shimmer);
   const lights = shimmer.getContext('2d')!;
-  const drifting: { x: number; y: number; depth: number; phase: number; frequency: number }[] = [];
+  const drifting: {
+    x: number; y: number; depth: number; phase: number; frequency: number; color: string;
+  }[] = [];
   let lastSize = '';
   let skyWidth = 0;
   let skyHeight = 0;
@@ -192,7 +194,8 @@ export function createGalaxy(canvas: HTMLCanvasElement, invalidate: () => void) 
     stars.globalCompositeOperation = 'lighter';
     glow(stars, radius, '#21153b');
     glow(stars, radius * .27, '#e348304c');
-    for (let i = 0; i < width * fullHeight / (ratio * ratio * 640); i++) {
+    const starTints = ['#eeeaff', '#b5aeff', '#fff4ea', '#ffd8c7'];
+    for (let i = 0; i < width * fullHeight / (ratio * ratio * 620); i++) {
       // Keep distant stars cached and animate only the brighter foreground layer.
       if (i % 10 === 0) {
         drifting.push({
@@ -201,32 +204,39 @@ export function createGalaxy(canvas: HTMLCanvasElement, invalidate: () => void) 
           depth: .4 + Math.random() * .6,
           phase: Math.random() * Math.PI * 2,
           frequency: .7 + Math.random() * 1.1,
+          color: starTints[i % starTints.length],
         });
         continue;
       }
-      const size = (.5 + Math.random() ** 8 * 1.6) * ratio;
-      stars.globalAlpha = .15 + Math.random() * .65;
-      stars.fillStyle = i % 3 ? '#eeeaff' : '#b5aeff';
-      stars.fillRect(Math.random() * width - x, Math.random() * fullHeight - y, size, size);
+      const radiusPx = (.32 + Math.random() ** 7 * 1.15) * ratio;
+      const sx = Math.random() * width - x;
+      const sy = Math.random() * fullHeight - y;
+      stars.globalAlpha = .16 + Math.random() * .66;
+      stars.fillStyle = starTints[i % starTints.length];
+      stars.beginPath();
+      stars.arc(sx, sy, radiusPx, 0, Math.PI * 2);
+      stars.fill();
     }
   }
 
   function drawSky(elapsed: number) {
     skyTime += elapsed;
-    if (skyTime - lastPaint < 1 / 15) return;
+    if (lastPaint >= 0 && elapsed === 0) return;
     lastPaint = skyTime;
     lights.clearRect(0, 0, skyWidth + 1, skyHeight + 1);
-    lights.fillStyle = '#eeeaff';
     for (const star of drifting) {
-      const { depth, phase, frequency } = star;
+      const { depth, phase, frequency, color } = star;
       const drift = skyTime * .09 + depth;
-      const size = .6 + depth * 1.25;
-      lights.globalAlpha = .46 + .29 * Math.sin(skyTime * frequency + phase);
-      lights.fillRect(
+      const radiusPx = .38 + depth * .72;
+      lights.fillStyle = color;
+      lights.globalAlpha = .42 + .32 * Math.sin(skyTime * frequency + phase);
+      lights.beginPath();
+      lights.arc(
         star.x + 24 * depth * Math.sin(drift),
         star.y + 12 * depth * Math.cos(drift),
-        size, size,
+        radiusPx, 0, Math.PI * 2,
       );
+      lights.fill();
     }
   }
 
