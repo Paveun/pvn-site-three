@@ -127,6 +127,7 @@ export function createGalaxy(canvas: HTMLCanvasElement, invalidate: () => void) 
   let pixelRatio = 1;
   let skyTime = 0;
   let lastPaint = -1;
+  let revealed = false;
   let x: number, y: number, radius: number;
   let render: ReturnType<typeof createRenderer> | undefined;
 
@@ -249,7 +250,10 @@ export function createGalaxy(canvas: HTMLCanvasElement, invalidate: () => void) 
     drawSky(elapsed);
     if (!render) return;
     render(angle, tilt, x, y, radius * zoom, camera, pixelRatio, skyTime);
-    canvas.classList.add('ready');
+    if (!revealed) {
+      revealed = true;
+      requestAnimationFrame(() => canvas.classList.add('ready'));
+    }
   }
 
   return { resize, draw, ready };

@@ -1,4 +1,3 @@
-import './style.css';
 import { createGalaxy } from './app/galaxy';
 import { fetchTagline } from './utils/tagline';
 
